@@ -2,15 +2,38 @@
 
 JARVIS helps students find EMAA Business School information through conversation. Ask a question aloud to see the transcript, hear the answer, and open the source behind it. Program and admissions information comes from published EMAA pages. Appointments, tickets, and class schedules use simulated records.
 
+![JARVIS home screen with the blue voice orb, chat sidebar and message input](docs/images/home.png)
+
 ## Using JARVIS
 
-- Select **Hands-free** and allow microphone access. Speak when the orb appears. After 15 seconds of inactivity, say **“Hey Jarvis”** to wake it. Tap the orb during a reply to interrupt.
+- Select **Hands-free** and allow microphone access. Wait for **Listening for “Hey Jarvis”**, then say **“Hey Jarvis”**. Speak when the orb appears. After 15 seconds of inactivity, say **“Hey Jarvis”** to wake it. Tap the orb during playback to interrupt, or click **Replay** on a spoken reply to hear it again.
 - Ask **“What programs does EMAA offer?”** Open the source card or scan its QR code to read the university page.
 - Ask **“What’s my Monday schedule?”** and follow up with **“What about Tuesday?”** in the same chat.
 - Say **“Book a registrar appointment Monday at 2 PM”** or **“Open a support ticket.”** JARVIS asks for confirmation before saving the request.
 - Reopen a conversation from **Recents**. Each chat has its own PostgreSQL memory. Deleting a chat also deletes its saved agent memory.
 
+## Inside the interface
+
+| Hands-free standby | Voice settings in light mode |
+| --- | --- |
+| ![Standby with the orb hidden and the wake-word prompt visible](docs/images/standby.png) | ![Settings dialog with Whisper language and ElevenLabs playback controls](docs/images/settings.png) |
+
 ## How it works
+
+```mermaid
+flowchart LR
+    Mic[Microphone] --> VAD[Silero VAD] --> STT[Whisper] --> API[Node.js]
+    Docs[EMAA documents] --> RAG[Semantic search] --> API
+    API --> WF[n8n workflow]
+    WF --> Agent[Ollama agent]
+    Agent <--> Memory[(PostgreSQL)]
+    WF --> Tools[Student services]
+    Agent --> Reply[Reply]
+    Tools --> Reply
+    Reply --> UI[React chat]
+    Reply --> TTS[ElevenLabs] --> Audio[Spoken reply]
+```
+
 
 The React interface captures microphone audio. Silero detects speech, and local Whisper transcribes it. For university questions, the Node.js backend searches the Markdown knowledge base using Ollama embeddings and sends up to two relevant passages to n8n. The agent uses Qwen3 and the last 20 conversation turns to interpret the question. PostgreSQL stores the agent history for each chat.
 

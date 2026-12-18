@@ -33,13 +33,30 @@ function CopyReply({text}){
   }}>{label==='Copy reply'?<Icon name="copy"/>:label}</button>
 }
 
+function ReplayReply({recording,playback}){
+  const player=useRef(null)
+  const [failed,setFailed]=useState(false)
+  async function replay(){
+    try{
+      setFailed(false)
+      player.current.currentTime=0
+      await player.current.play()
+    }catch{setFailed(true)}
+  }
+  return <>
+    <audio hidden ref={player} preload="metadata" src={recording} {...playback}/>
+    <button className="replay" type="button" onClick={replay} aria-label="Replay spoken reply"><Icon name="replay"/>Replay</button>
+    {failed&&<small role="status">Could not play this reply.</small>}
+  </>
+}
+
 function Conversation({messages,sessionId,playback,busy}){
   const log = useRef(null)
   useEffect(()=>{ const pane=log.current.parentElement; pane.scrollTop=pane.scrollHeight },[messages])
   return <div ref={log} id="log" aria-live="polite">
     {messages.map(({who,text,qr,sources,handoff,recording},i)=>
       <article key={i} className={who.startsWith('You')?'mine':'answer'}><small>{who==='Jarvis'&&<i/>}{who}</small><div className="body-text">{text}</div>
-        {recording&&<audio id={'reply-'+i} controls preload="metadata" aria-label="Spoken reply" src={recording} {...playback}/>}
+        {recording&&<ReplayReply recording={recording} playback={playback}/>}
         {handoff&&<Review sessionId={sessionId}/>}
         {sources?.map(s=><div className="source" key={s.chunk}>{s.url?<a href={s.url} target="_blank" rel="noreferrer">EMAA Business School · {s.title}</a>:<strong>Classroom example · {s.file}</strong>} · {s.chunk}</div>)}
         {qr && sources?.length>0 && <details>
@@ -116,6 +133,7 @@ function Icon({name}){
   plus:'M12 5v14 M5 12h14',
   settings:'M19.8 10.3 22.3 10.4 22.3 13.6 19.8 13.7 18.8 16.3 20.4 18.2 18.2 20.4 16.3 18.8 13.7 19.8 13.6 22.3 10.4 22.3 10.3 19.8 7.7 18.8 5.8 20.4 3.6 18.2 5.2 16.3 4.2 13.7 1.7 13.6 1.7 10.4 4.2 10.3 5.2 7.7 3.6 5.8 5.8 3.6 7.7 5.2 10.3 4.2 10.4 1.7 13.6 1.7 13.7 4.2 16.3 5.2 18.2 3.6 20.4 5.8 18.8 7.7Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
   close:'M6 6l12 12M18 6 6 18',
+  replay:'M3 10a9 9 0 1 1 1 7M3 4v6h6',
   send:'M12 20V4m-7 7 7-7 7 7',
   mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 11v1a7 7 0 0 0 14 0v-1M12 19v3',
   wave:'M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4'
@@ -435,7 +453,7 @@ function App(){
     if(mic.current)stop()
     w.enable(true)
     setHands('Sleeping · say “Hey Jarvis”')
-    setStatus('Listening for Hey Jarvis')
+    setStatus('Listening for “Hey Jarvis”')
   }
 
   function resume(){
@@ -454,6 +472,7 @@ function App(){
     const w={controller:new AbortController(),clock:sleepClock(sleep)}
     wake.current=w
     setHands('Starting…')
+    setStatus('Starting wake word listener…')
     const fail=()=>{if(wake.current===w){disableWake();setStatus('Wake unavailable · check microphone and model files')}}
     try{
       w.enable=await openWake(w.controller.signal,()=>{
@@ -464,7 +483,7 @@ function App(){
         w.clock.arm()
         latestListen.current()
       },fail)
-      if(wake.current===w)latestListen.current()
+      if(wake.current===w)sleep()
     }catch(e){fail();if(e?.name)setStatus(micMessage(e.name))}
   }
   useEffect(()=>()=>disableWake(),[])
@@ -511,7 +530,7 @@ function App(){
       if(recording){
         const player=document.querySelector('#log article:last-child audio')
         try{await player.play()}
-        catch{setStatus('Use the audio controls to play')}
+        catch{setStatus('Click Replay to hear the reply')}
       }
     }catch(error){
       append({who:'System',text:error.message})
@@ -681,7 +700,7 @@ function App(){
       }}/></label>
       <label>ElevenLabs spoken replies<input type="checkbox" checked={voice} disabled={busy||recording} onChange={e=>{setVoice(e.target.checked);try{localStorage.setItem('jarvis.voice',JSON.stringify(e.target.checked))}catch{}if(!e.target.checked){stop();resume()}}}/></label>
       <div className="voice-option"><span>Hands-free</span>{handsButton}</div>
-      <p>Start speaking when the orb appears. After 15 seconds of silence, say “Hey Jarvis” to wake it again.</p>
+      <p>Say “Hey Jarvis” to wake the orb, then ask your question. After 15 seconds of silence, say “Hey Jarvis” to wake it again.</p>
       <h2>System</h2>
       <small id="mode">{mode}</small>
       <p>Follow-ups use the last 20 replies in this chat. Start a new chat for a fresh memory. Chats are saved in this browser without audio. Deleting a chat also removes its PostgreSQL memory. Wake detection runs locally. Voice services may process speech or reply text remotely.</p>

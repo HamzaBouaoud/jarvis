@@ -150,7 +150,9 @@ nav h3 button[aria-expanded=false] svg{transform:rotate(-90deg)}
  nav .more{opacity:0;transition:opacity .12s}
  nav>div:hover .more,nav>div:focus-within .more{opacity:1}
 }
-#log audio{display:block;width:min(360px,100%);height:40px;margin:12px 0}
+#log audio[hidden]{display:none}
+.replay{margin-top:8px;border:1px solid var(--line);color:var(--muted);font-size:13px;padding:5px 10px}
+.replay svg{width:15px;height:15px}
 
 /* Voice workspace */
 .dark{--bg:#0a101a;--rail:#0e1622;--surface:#141f2e;--hover:#1b2b3e;--line:#253449;--muted:#9babbe;--ink:#eff6ff;--blue:#6bdcff}
