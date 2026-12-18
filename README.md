@@ -4,7 +4,23 @@ JARVIS helps students find EMAA Business School information through conversation
 
 ![JARVIS home screen with the blue voice orb, chat sidebar and message input](docs/images/home.png)
 
-## Using JARVIS
+## What to download
+
+| For | Download or install |
+| --- | --- |
+| Basic text chat | Download [JARVIS as a ZIP](https://github.com/HamzaBouaoud/jarvis/archive/refs/heads/main.zip), extract it, and install [Node.js 24 with npm](https://nodejs.org/en/download). |
+| Local AI and document search | Install [Ollama for Windows](https://ollama.com/download/windows). With Ollama running, run `Download-Models.cmd` in the project folder to fetch Qwen3 and Nomic Embed Text. |
+| Workflow and persistent chat memory | Install [n8n using npm](https://docs.n8n.io/hosting/installation/npm/) and [PostgreSQL 17 for Windows](https://www.postgresql.org/download/windows/). See [Running locally](#running-locally) for the workflow and database settings. |
+| Hands-free voice on Windows | Use a microphone and Chrome or Edge. Run the included `Install-Wake.ps1` and `Install-Speech.ps1` scripts in PowerShell. They download the wake-word models, Whisper Large V3 Turbo and the CUDA-enabled Whisper server. This speech setup uses a compatible NVIDIA GPU and driver. |
+| Spoken replies and Replay | Get an [ElevenLabs API key](https://elevenlabs.io/) with text-to-speech access. Save it as `ELEVENLABS_API_KEY` in your local `.env` file. |
+
+## How to use JARVIS
+
+1. **First time on a new computer:** Follow [Running locally](#running-locally) to install dependencies and start the text preview. Complete the voice setup there to use the microphone and hear replies.
+2. **On the configured Windows installation:** Double-click `Start-Jarvis.cmd`, then open [JARVIS in your browser](http://127.0.0.1:3005).
+3. **Try a first question:** Type “How many credits are in a Licence?” and press Enter. Open the source card below the answer to see where the information came from.
+
+### Voice, chats and student services
 
 - Select **Hands-free** and allow microphone access. Wait for **Listening for “Hey Jarvis”**, then say **“Hey Jarvis”**. Speak when the orb appears. After 15 seconds of inactivity, say **“Hey Jarvis”** to wake it. Tap the orb during playback to interrupt, or click **Replay** on a spoken reply to hear it again.
 - Ask **“What programs does EMAA offer?”** Open the source card or scan its QR code to read the university page.
@@ -76,13 +92,13 @@ Copy-Item .env.example .env
 npm start
 ```
 
-This starts the text preview. To enable the full voice and student services pipeline:
+Open http://127.0.0.1:3005 to use the text preview. To enable the full voice and student services pipeline:
 
 1. Install Ollama and pull `qwen3:4b-instruct` and `nomic-embed-text`.
 2. Run `Install-Wake.ps1` and `Install-Speech.ps1` to install the wake-word and local Whisper components. Start Whisper with `Start-Whisper.cmd`.
 3. Install PostgreSQL 17. The local configuration uses port `55432`, database `jarvis_memory`, and role `jarvis_chat` with a writable schema of the same name. The chat deletion endpoint reads the role password from `.runtime/pg/private/app`. Restrict access to this file.
 4. Import `workflow.json` into local n8n. Connect the Ollama credential to `http://127.0.0.1:11434` and assign the database credential to **Postgres Chat Memory**. Publish the workflow and set `N8N_WEBHOOK_URL` in `.env` to its production webhook URL.
-5. Set `ELEVENLABS_API_KEY` in `.env` to enable spoken replies. Set `PORT=3005` for the local student service callbacks and restart JARVIS.
+5. Set `ELEVENLABS_API_KEY` in `.env` to enable spoken replies. Set `PORT=3005` for the local student service callbacks and restart JARVIS. If you installed PostgreSQL as a Windows service, start that service, Ollama, n8n and Whisper, then run `npm start`. The bundled double-click launcher expects the project-specific PostgreSQL binaries and cluster under `.runtime/pg`.
 
 ## Updating university information
 
