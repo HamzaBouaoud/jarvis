@@ -12,6 +12,12 @@ JARVIS helps students find EMAA Business School information through conversation
 - Say **“Book a registrar appointment Monday at 2 PM”** or **“Open a support ticket.”** JARVIS asks for confirmation before saving the request.
 - Reopen a conversation from **Recents**. Each chat has its own PostgreSQL memory. Deleting a chat also deletes its saved agent memory.
 
+## A conversation with JARVIS
+
+![Two complete questions about Licence and Master credits, with both answers, linked EMAA sources and Replay buttons](docs/images/conversation.png)
+
+In this conversation, a student asks how many credits each degree requires. JARVIS retrieves a different paragraph for each answer: **180 credits across six semesters** for the Licence and **120 credits across four semesters** for the Master. Both source cards link to EMAA’s degree structure page. Click a card to read the source, expand its QR code to open it on a phone, or select **Replay** to hear that reply again.
+
 ## Inside the interface
 
 | Hands-free standby | Voice settings in light mode |
@@ -38,6 +44,25 @@ flowchart LR
 The React interface captures microphone audio. Silero detects speech, and local Whisper transcribes it. For university questions, the Node.js backend searches the Markdown knowledge base using Ollama embeddings and sends up to two relevant passages to n8n. The agent uses Qwen3 and the last 20 conversation turns to interpret the question. PostgreSQL stores the agent history for each chat.
 
 For appointments, schedules, and support requests, n8n routes the request to the corresponding service. The interface displays the result, and ElevenLabs reads the cleaned reply aloud when spoken replies are enabled.
+
+## Inside the n8n workflow
+
+![Workflow showing the student request webhook, routing switch, four service actions and the JARVIS agent connected to Ollama, PostgreSQL and ticket lookup](docs/images/n8n-workflow.svg)
+
+This diagram follows the connections in the [importable n8n workflow](workflow.json). Solid arrows show request routes. Dashed arrows show the model, memory and tool available to the agent.
+
+| Example request | Workflow route | Result |
+| --- | --- | --- |
+| “How long does a Master take?” | Student request → Student services → Jarvis | The agent selects a passage supplied by the backend. The app shows the source alongside the answer. |
+| “Track my ticket” followed by “101” | Jarvis → ticket lookup tool | The agent asks for the missing number and uses the tool to read the sample status. |
+| “Book a registrar appointment Monday at 2 PM” | Student services → book_appointment | The service asks for confirmation before recording the simulated booking. |
+| “Open a support ticket” | Student services → create_support_ticket | The student describes the issue and confirms it. The service returns a reference number. |
+| “What’s my Tuesday schedule?” | Student services → academic_schedule | The service reads the weekday from the sample timetable. |
+| “Track ticket 200” | Student services → support_status | The service checks a created ticket in the current chat. Use the actual number returned when opening the ticket. |
+
+### What each chat remembers
+
+The backend sends a session ID with every request. Postgres Chat Memory uses that ID to load the agent’s most recent 20 turns. Reopening a saved chat restores its session, including after n8n restarts. Start a new chat for a separate conversation. Deleting a chat from the sidebar also removes its PostgreSQL agent history.
 
 ## Running locally
 
